@@ -55,20 +55,7 @@ class DockerImages:
                 ``GET /images/json`` (e.g. ``all``, ``digests``,
                 ``shared_size``).
         """
-        if filters is not None:
-            if isinstance(filters, str):
-                warnings.warn(
-                    "Passing `filters` as a pre-encoded JSON string is "
-                    "deprecated and will be removed in 1.0. Pass a mapping "
-                    "such as {'dangling': ['true']} instead.",
-                    DeprecationWarning,
-                    stacklevel=2,
-                )
-                params["filters"] = filters
-            else:
-                params["filters"] = clean_filters(filters)
-        response = await self.docker._query_json("images/json", "GET", params=params)
-        return response
+        pass
 
     async def inspect(self, name: str) -> Dict[str, Any]:
         """
@@ -89,9 +76,6 @@ class DockerImages:
         )
         return await self.inspect(name)
 
-    async def history(self, name: str) -> Dict[str, Any]:
-        response = await self.docker._query_json(f"images/{name}/history")
-        return response
 
     @overload
     async def pull(
@@ -146,52 +130,10 @@ class DockerImages:
             platform: platform in the format `os[/arch[/variant]]`
             auth: special {'auth': base64} pull private repo
         """
-        image = from_image  # TODO: clean up
-        params = {"fromImage": image}
-        headers = {}
-        if repo:
-            params["repo"] = repo
-        if tag is None and not _has_embedded_tag_or_digest(image):
-            tag = "latest"
-        if tag:
-            params["tag"] = tag
-        if platform:
-            params["platform"] = platform
-        if auth is not None:
-            registry, has_registry_host, _ = image.partition("/")
-            if not has_registry_host:
-                raise ValueError(
-                    "Image should have registry host when auth information is provided"
-                )
-            # TODO: assert registry == repo?
-            headers["X-Registry-Auth"] = compose_auth_header(auth, registry)
+        pass
 
-        # Default to infinite timeout for pull operations
-        timeout_config = self.docker._resolve_long_running_timeout(timeout)
 
-        cm = self.docker._query(
-            "images/create",
-            "POST",
-            params=params,
-            headers=headers,
-            timeout=timeout_config,
-        )
-        return self._handle_response(cm, stream)
 
-    def _handle_response(self, cm, stream):
-        if stream:
-            return self._handle_stream(cm)
-        else:
-            return self._handle_list(cm)
-
-    async def _handle_stream(self, cm):
-        async with cm as response:
-            async for item in json_stream_stream(response):
-                yield item
-
-    async def _handle_list(self, cm):
-        async with cm as response:
-            return await json_stream_list(response)
 
     @overload
     async def push(
@@ -215,41 +157,6 @@ class DockerImages:
         timeout: float | Sentinel | None = SENTINEL,
     ) -> AsyncIterator[Dict[str, Any]]: ...
 
-    def push(
-        self,
-        name: str,
-        *,
-        auth: Optional[Union[JSONObject, str, bytes]] = None,
-        tag: Optional[str] = None,
-        stream: bool = False,
-        timeout: float | Sentinel | None = SENTINEL,
-    ) -> Any:
-        params = {}
-        headers = {
-            # Anonymous push requires a dummy auth header.
-            "X-Registry-Auth": "placeholder"
-        }
-        if tag:
-            params["tag"] = tag
-        if auth is not None:
-            registry, has_registry_host, _ = name.partition("/")
-            if not has_registry_host:
-                raise ValueError(
-                    "Image should have registry host when auth information is provided"
-                )
-            headers["X-Registry-Auth"] = compose_auth_header(auth, registry)
-
-        # Default to infinite timeout for push operations
-        timeout_config = self.docker._resolve_long_running_timeout(timeout)
-
-        cm = self.docker._query(
-            f"images/{name}/push",
-            "POST",
-            params=params,
-            headers=headers,
-            timeout=timeout_config,
-        )
-        return self._handle_response(cm, stream)
 
     async def tag(self, name: str, repo: str, *, tag: Optional[str] = None) -> bool:
         """
@@ -260,18 +167,7 @@ class DockerImages:
             repo: the repository to tag in
             tag: the name for the new tag
         """
-        params = {"repo": repo}
-
-        if tag:
-            params["tag"] = tag
-
-        async with self.docker._query(
-            f"images/{name}/tag",
-            "POST",
-            params=params,
-            headers={"content-type": "application/json"},
-        ):
-            return True
+        pass
 
     async def delete(
         self, name: str, *, force: bool = False, noprune: bool = False
@@ -289,11 +185,7 @@ class DockerImages:
         Returns:
             List of deleted images
         """
-        params = {"force": force, "noprune": noprune}
-        response = await self.docker._query_json(
-            f"images/{name}", "DELETE", params=params
-        )
-        return response
+        pass
 
     async def prune(
         self,
@@ -314,12 +206,7 @@ class DockerImages:
         Returns:
             Dictionary containing information about deleted images and space reclaimed
         """
-        params = {}
-        if filters is not None:
-            params["filters"] = clean_filters(filters)
-
-        response = await self.docker._query_json("images/prune", "POST", params=params)
-        return response
+        pass
 
     async def prune_builds(
         self,
@@ -353,27 +240,8 @@ class DockerImages:
         Returns:
             Dictionary containing information about deleted caches and space reclaimed
         """
-        params: Dict[str, Any] = {}
-        if reserved_space is not None:
-            params["reserved-space"] = reserved_space
-        if max_used_space is not None:
-            params["max-used-space"] = max_used_space
-        if min_free_space is not None:
-            params["min-free-space"] = min_free_space
-        if all_builds is not None:
-            params["all"] = all_builds
-        if filters is not None:
-            params["filters"] = clean_filters(filters)
+        pass
 
-        response = await self.docker._query_json("build/prune", "POST", params=params)
-        return response
-
-    @staticmethod
-    async def _stream(fileobj: SupportsRead[bytes]) -> AsyncIterator[bytes]:
-        chunk = fileobj.read(io.DEFAULT_BUFFER_SIZE)
-        while chunk:
-            yield chunk
-            chunk = fileobj.read(io.DEFAULT_BUFFER_SIZE)
 
     @overload
     async def build(
@@ -457,57 +325,7 @@ class DockerImages:
             fileobj: a tar archive compressed or not
             timeout: timeout for the build operation (infinite by default)
         """
-        headers = {}
-
-        params = {
-            "t": tag,
-            "rm": rm,
-            "q": quiet,
-            "pull": pull,
-            "remote": remote,
-            "nocache": nocache,
-            "forcerm": forcerm,
-            "dockerfile": path_dockerfile,
-        }
-
-        if remote is None and fileobj is None:
-            raise ValueError("You need to specify either remote or fileobj")
-
-        if fileobj and remote:
-            raise ValueError("You cannot specify both fileobj and remote")
-
-        if fileobj and not encoding:
-            raise ValueError("You need to specify an encoding")
-
-        data = None
-        if fileobj:
-            data = self._stream(fileobj)
-            headers["content-type"] = "application/x-tar"
-
-        if fileobj and encoding:
-            headers["Content-Encoding"] = encoding
-
-        if buildargs:
-            params.update({"buildargs": json.dumps(buildargs)})
-
-        if labels:
-            params.update({"labels": json.dumps(labels)})
-
-        if platform:
-            params["platform"] = platform
-
-        # Default to infinite timeout for build operations
-        timeout_config = self.docker._resolve_long_running_timeout(timeout)
-
-        cm = self.docker._query(
-            "build",
-            "POST",
-            params=clean_map(params),
-            headers=headers,
-            data=data,
-            timeout=timeout_config,
-        )
-        return self._handle_response(cm, stream)
+        pass
 
     def export_image(
         self,
@@ -524,12 +342,7 @@ class DockerImages:
         Returns:
             Streamreader of tarball image
         """
-        # Default to infinite timeout for export operations
-        timeout_config = self.docker._resolve_long_running_timeout(timeout)
-
-        return _ExportCM(
-            self.docker._query(f"images/{name}/get", "GET", timeout=timeout_config)
-        )
+        pass
 
     def import_image(
         self,
@@ -548,15 +361,7 @@ class DockerImages:
         Returns:
             Tarball of the image
         """
-        headers = {"Content-Type": "application/x-tar"}
-
-        # Default to infinite timeout for import operations
-        timeout_config = self.docker._resolve_long_running_timeout(timeout)
-
-        cm = self.docker._query_chunked_post(
-            "images/load", "POST", data=data, headers=headers, timeout=timeout_config
-        )
-        return self._handle_response(cm, stream)
+        pass
 
 
 class _ExportCM:

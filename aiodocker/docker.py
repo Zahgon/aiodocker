@@ -100,7 +100,7 @@ class DockerContextEndpoint:
     @property
     def has_tls(self) -> bool:
         """Check if TLS credentials are available."""
-        return self.tls_ca is not None or self.tls_cert is not None
+        pass
 
 
 class Docker:
@@ -327,8 +327,7 @@ class Docker:
         Raises:
             DockerError: If authentication fails or credentials are invalid.
         """
-        response = await self._query_json("auth", "POST", data=credentials)
-        return response
+        pass
 
     async def version(self) -> dict[str, Any]:
         """Get Docker daemon version information.
@@ -566,55 +565,15 @@ class Docker:
         """
         A shorthand for uploading data by chunks
         """
-        _headers: CIMultiDict[str | int | bool] = CIMultiDict()
-        if headers:
-            _headers.update(headers)
-        if "Content-Type" not in _headers:
-            _headers["Content-Type"] = "application/octet-stream"
-        return self._query(
-            path,
-            method,
-            params=params,
-            data=data,
-            headers=headers,
-            timeout=timeout,
-            chunked=True,
-            read_until_eof=read_until_eof,
-        )
+        pass
 
-    async def _websocket(
-        self, path: Union[str, URL], **params: Any
-    ) -> aiohttp.ClientWebSocketResponse:
-        if not params:
-            params = {"stdin": True, "stdout": True, "stderr": True, "stream": True}
-        url = self._canonicalize_url(path)
-        # ws_connect() does not have params arg.
-        url = url.with_query(httpize(params))
-        ws = await self.session.ws_connect(
-            url,
-            protocols=["chat"],
-            origin="http://localhost",
-            autoping=True,
-            autoclose=True,
-        )
-        return ws
 
     @staticmethod
     def _docker_machine_ssl_context() -> ssl.SSLContext:
         """
         Create a SSLContext object using DOCKER_* env vars.
         """
-        context = ssl.create_default_context(purpose=ssl.Purpose.SERVER_AUTH)
-        context.set_ciphers(ssl._RESTRICTED_SERVER_CIPHERS)  # type: ignore
-        certs_path = os.environ.get("DOCKER_CERT_PATH", None)
-        if certs_path is None:
-            raise ValueError("Cannot create ssl context, DOCKER_CERT_PATH is not set!")
-        certs_path2 = Path(certs_path)
-        context.load_verify_locations(cafile=str(certs_path2 / "ca.pem"))
-        context.load_cert_chain(
-            certfile=str(certs_path2 / "cert.pem"), keyfile=str(certs_path2 / "key.pem")
-        )
-        return context
+        pass
 
     @staticmethod
     def _get_context_dir_name(context_name: str) -> str:
@@ -623,7 +582,7 @@ class Docker:
         Docker CLI uses SHA256 of the context name as the directory name
         under ~/.docker/contexts/meta/ and ~/.docker/contexts/tls/.
         """
-        return hashlib.sha256(context_name.encode("utf-8")).hexdigest()
+        pass
 
     @staticmethod
     def _get_docker_context_endpoint(
@@ -651,81 +610,7 @@ class Docker:
                 data (e.g., invalid JSON, missing required fields, or context
                 directory not found).
         """
-        current_context_name = context_name
-        if current_context_name is None:
-            current_context_name = os.environ.get("DOCKER_CONTEXT", None)
-        if current_context_name is None:
-            try:
-                docker_config_path = Path.home() / ".docker" / "config.json"
-                docker_config = json.loads(docker_config_path.read_bytes())
-                current_context_name = docker_config.get("currentContext")
-            except OSError:
-                # Config file doesn't exist - fallback to DOCKER_HOST
-                return None
-            except json.JSONDecodeError as e:
-                raise DockerContextInvalidError(
-                    f"Invalid JSON in Docker config file: {e}"
-                )
-
-        # "default" is a virtual context that doesn't exist as files.
-        # It means "use DOCKER_HOST or search for local sockets".
-        if current_context_name is None or current_context_name == "default":
-            return None
-
-        # Compute the SHA256 hash of the context name to find its directory
-        context_dir_name = Docker._get_context_dir_name(current_context_name)
-        contexts_dir = Path.home() / ".docker" / "contexts"
-        meta_path = contexts_dir / "meta" / context_dir_name / "meta.json"
-
-        try:
-            context_data = json.loads(meta_path.read_bytes())
-        except OSError as e:
-            # Context directory/file doesn't exist
-            # If context was set via DOCKER_CONTEXT env var, this is an error
-            # If context was set via config.json, this is also an error since
-            # the config explicitly references a non-existent context
-            raise DockerContextInvalidError(
-                f"Context metadata file not found: {meta_path}",
-                context_name=current_context_name,
-            ) from e
-        except json.JSONDecodeError as e:
-            raise DockerContextInvalidError(
-                f"Invalid JSON in context metadata file: {e}",
-                context_name=current_context_name,
-            ) from e
-
-        try:
-            docker_endpoint = context_data["Endpoints"]["docker"]
-        except KeyError as e:
-            raise DockerContextInvalidError(
-                f"Missing required field in context metadata: {e}",
-                context_name=current_context_name,
-            ) from e
-
-        try:
-            host = docker_endpoint["Host"]
-        except KeyError as e:
-            raise DockerContextInvalidError(
-                "Missing 'Host' field in docker endpoint configuration",
-                context_name=current_context_name,
-            ) from e
-
-        skip_tls_verify = docker_endpoint.get("SkipTLSVerify", False)
-
-        # Load TLS certificates if available
-        tls_dir = contexts_dir / "tls" / context_dir_name / "docker"
-        tls_ca, tls_cert, tls_key = Docker._load_context_tls(
-            tls_dir, context_name=current_context_name
-        )
-
-        return DockerContextEndpoint(
-            host=host,
-            context_name=current_context_name,
-            skip_tls_verify=skip_tls_verify,
-            tls_ca=tls_ca,
-            tls_cert=tls_cert,
-            tls_key=tls_key,
-        )
+        pass
 
     @staticmethod
     def _load_context_tls(
@@ -746,41 +631,7 @@ class Docker:
         Raises:
             DockerContextTLSError: If a TLS file exists but cannot be read.
         """
-        ca_data: Optional[bytes] = None
-        cert_data: Optional[bytes] = None
-        key_data: Optional[bytes] = None
-
-        ca_path = tls_dir / "ca.pem"
-        if ca_path.exists():
-            try:
-                ca_data = ca_path.read_bytes()
-            except OSError as e:
-                raise DockerContextTLSError(
-                    f"Failed to read CA certificate: {ca_path}: {e}",
-                    context_name=context_name,
-                ) from e
-
-        cert_path = tls_dir / "cert.pem"
-        if cert_path.exists():
-            try:
-                cert_data = cert_path.read_bytes()
-            except OSError as e:
-                raise DockerContextTLSError(
-                    f"Failed to read client certificate: {cert_path}: {e}",
-                    context_name=context_name,
-                ) from e
-
-        key_path = tls_dir / "key.pem"
-        if key_path.exists():
-            try:
-                key_data = key_path.read_bytes()
-            except OSError as e:
-                raise DockerContextTLSError(
-                    f"Failed to read private key: {key_path}: {e}",
-                    context_name=context_name,
-                ) from e
-
-        return ca_data, cert_data, key_data
+        pass
 
     @staticmethod
     def _create_context_ssl_context(
@@ -802,66 +653,4 @@ class Docker:
             DockerContextTLSError: If the TLS certificates are invalid or
                 cannot be loaded into an SSL context.
         """
-        if not endpoint.has_tls:
-            return None
-
-        import tempfile
-
-        context = ssl.create_default_context(purpose=ssl.Purpose.SERVER_AUTH)
-        context.set_ciphers(ssl._RESTRICTED_SERVER_CIPHERS)  # type: ignore
-
-        if endpoint.skip_tls_verify:
-            context.check_hostname = False
-            context.verify_mode = ssl.CERT_NONE
-        else:
-            context.check_hostname = True
-            context.verify_mode = ssl.CERT_REQUIRED
-
-        # SSL context methods require file paths, so we need to write temp files
-        # for the in-memory certificate data
-        ca_path: Optional[str] = None
-        cert_path: Optional[str] = None
-        key_path: Optional[str] = None
-        try:
-            if endpoint.tls_ca is not None:
-                with tempfile.NamedTemporaryFile(
-                    mode="wb", suffix=".pem", delete=False
-                ) as ca_file:
-                    ca_file.write(endpoint.tls_ca)
-                    ca_path = ca_file.name
-                try:
-                    context.load_verify_locations(cafile=ca_path)
-                except ssl.SSLError as e:
-                    raise DockerContextTLSError(
-                        f"Invalid CA certificate: {e}",
-                        context_name=context_name,
-                    ) from e
-
-            if endpoint.tls_cert is not None and endpoint.tls_key is not None:
-                with tempfile.NamedTemporaryFile(
-                    mode="wb", suffix=".pem", delete=False
-                ) as cert_file:
-                    cert_file.write(endpoint.tls_cert)
-                    cert_path = cert_file.name
-                with tempfile.NamedTemporaryFile(
-                    mode="wb", suffix=".pem", delete=False
-                ) as key_file:
-                    key_file.write(endpoint.tls_key)
-                    key_path = key_file.name
-                try:
-                    context.load_cert_chain(certfile=cert_path, keyfile=key_path)
-                except ssl.SSLError as e:
-                    raise DockerContextTLSError(
-                        f"Invalid client certificate or key: {e}",
-                        context_name=context_name,
-                    ) from e
-
-            return context
-        finally:
-            # Clean up temp files
-            if ca_path is not None:
-                Path(ca_path).unlink(missing_ok=True)
-            if cert_path is not None:
-                Path(cert_path).unlink(missing_ok=True)
-            if key_path is not None:
-                Path(key_path).unlink(missing_ok=True)
+        pass

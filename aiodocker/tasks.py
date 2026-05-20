@@ -25,11 +25,7 @@ class DockerTasks:
         service=<service name>
 
         """
-
-        params = {"filters": clean_filters(filters)}
-
-        response = await self.docker._query_json("tasks", method="GET", params=params)
-        return response
+        pass
 
     async def inspect(self, task_id: str) -> Mapping[str, Any]:
         """

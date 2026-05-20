@@ -43,13 +43,7 @@ class DockerServices:
             mode=["replicated"|"global"]
             name=<service name>
         """
-
-        params = {"filters": clean_filters(filters)}
-
-        response = await self.docker._query_json(
-            "services", method="GET", params=params
-        )
-        return response
+        pass
 
     async def create(
         self,
@@ -84,43 +78,7 @@ class DockerServices:
         Returns:
             a dict with info of the created service
         """
-
-        if "Image" not in task_template["ContainerSpec"]:
-            raise KeyError("Missing mandatory Image key in ContainerSpec")
-
-        if auth and registry is None:
-            raise KeyError(
-                "When auth is specified you need to specify also the registry"
-            )
-
-        # from {"key":"value"} to ["key=value"]
-        if "Env" in task_template["ContainerSpec"]:
-            task_template["ContainerSpec"]["Env"] = [
-                format_env(k, v)
-                for k, v in task_template["ContainerSpec"]["Env"].items()
-            ]
-
-        headers = None
-        if auth:
-            headers = {"X-Registry-Auth": compose_auth_header(auth, registry)}
-
-        config = {
-            "TaskTemplate": task_template,
-            "Name": name,
-            "Labels": labels,
-            "Mode": mode,
-            "UpdateConfig": update_config,
-            "RollbackConfig": rollback_config,
-            "Networks": clean_networks(networks),
-            "EndpointSpec": endpoint_spec,
-        }
-
-        data = json.dumps(clean_map(config))
-
-        response = await self.docker._query_json(
-            "services/create", method="POST", data=data, headers=headers
-        )
-        return response
+        pass
 
     async def update(
         self,
@@ -175,9 +133,7 @@ class DockerServices:
         Returns:
             True if successful
         """
-
-        async with self.docker._query(f"services/{service_id}", method="DELETE"):
-            return True
+        pass
 
     async def inspect(self, service_id: str) -> Mapping[str, Any]:
         """
@@ -223,33 +179,6 @@ class DockerServices:
 
 
         """
-        if stdout is False and stderr is False:
-            raise TypeError("Need one of stdout or stderr")
+        pass
 
-        params = {
-            "details": details,
-            "follow": follow,
-            "stdout": stdout,
-            "stderr": stderr,
-            "since": since,
-            "timestamps": timestamps,
-            "tail": tail,
-        }
-        cm = self.docker._query(
-            f"services/{service_id}/logs",
-            method="GET",
-            params=params,
-        )
-        if follow:
-            return self._logs_stream(cm, is_tty)
-        else:
-            return self._logs_list(cm, is_tty)
 
-    async def _logs_stream(self, cm, is_tty):
-        async with cm as response:
-            async for item in multiplexed_result_stream(response, is_tty=is_tty):
-                yield item
-
-    async def _logs_list(self, cm, is_tty):
-        async with cm as response:
-            return await multiplexed_result_list(response, is_tty=is_tty)

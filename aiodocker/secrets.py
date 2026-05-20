@@ -28,10 +28,7 @@ class DockerSecrets:
             name=<secret name>
             names=<secret name>
         """
-
-        params = {"filters": clean_filters(filters)}
-        response = await self.docker._query_json("secrets", method="GET", params=params)
-        return response
+        pass
 
     async def create(
         self,
@@ -57,25 +54,7 @@ class DockerSecrets:
         Returns:
             a dict with info of the created secret
         """
-
-        b64_data = None
-        if data is not None:
-            b64_data = data if b64 else b64encode(data.encode()).decode()
-
-        headers = None
-        request = {
-            "Name": name,
-            "Labels": labels,
-            "Data": b64_data,
-            "Driver": driver,
-            "Templating": templating,
-        }
-
-        request_data = json.dumps(clean_map(request))
-        response = await self.docker._query_json(
-            "secrets/create", method="POST", data=request_data, headers=headers
-        )
-        return response
+        pass
 
     async def inspect(self, secret_id: str) -> Mapping[str, Any]:
         """
@@ -101,9 +80,7 @@ class DockerSecrets:
         Returns:
             True if successful
         """
-
-        async with self.docker._query(f"secrets/{secret_id}", method="DELETE"):
-            return True
+        pass
 
     async def update(
         self,

@@ -35,20 +35,7 @@ class DockerSwarm:
         Returns:
             id of the swarm node
         """
-
-        data = {
-            "AdvertiseAddr": advertise_addr,
-            "DataPathPort": data_path_port,
-            "DefaultAddrPool": default_addr_pool,
-            "ListenAddr": listen_addr,
-            "ForceNewCluster": force_new_cluster,
-            "SubnetSize": subnet_size,
-            "Spec": swarm_spec,
-        }
-
-        response = await self.docker._query_json("swarm/init", method="POST", data=data)
-
-        return response
+        pass
 
     async def inspect(self) -> Mapping:
         """
@@ -90,19 +77,7 @@ class DockerSwarm:
             join_token
                 Secret token for joining this swarm.
         """
-
-        data = {
-            "RemoteAddrs": list(remote_addrs),
-            "JoinToken": join_token,
-            "ListenAddr": listen_addr,
-            "AdvertiseAddr": advertise_addr,
-            "DataPathAddr": data_path_addr,
-        }
-
-        async with self.docker._query(
-            "swarm/join", method="POST", data=clean_map(data)
-        ):
-            return True
+        pass
 
     async def leave(self, *, force: bool = False) -> bool:
         """
@@ -111,8 +86,4 @@ class DockerSwarm:
         Args:
             force: force to leave the swarm even if the node is a master
         """
-
-        params = {"force": force}
-
-        async with self.docker._query("swarm/leave", method="POST", params=params):
-            return True
+        pass

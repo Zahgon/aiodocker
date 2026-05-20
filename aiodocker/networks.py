@@ -30,17 +30,8 @@ class DockerNetworks:
             scope=["swarm"|"global"|"local"]
             type=["custom"|"builtin"]
         """
-        params = {} if filters is None else {"filters": clean_filters(filters)}
+        pass
 
-        data = await self.docker._query_json("networks", params=params)
-        return data
-
-    async def create(self, config: Dict[str, Any]) -> DockerNetwork:
-        bconfig = json.dumps(config, sort_keys=True).encode("utf-8")
-        data = await self.docker._query_json(
-            "networks/create", method="POST", data=bconfig
-        )
-        return DockerNetwork(self.docker, data["Id"])
 
     async def get(self, net_specs: str) -> DockerNetwork:
         data = await self.docker._query_json(f"networks/{net_specs}", method="GET")
@@ -63,14 +54,7 @@ class DockerNetworks:
         Returns:
             Dictionary containing information about deleted networks
         """
-        params = {}
-        if filters is not None:
-            params["filters"] = clean_filters(filters)
-
-        response = await self.docker._query_json(
-            "networks/prune", "POST", params=params
-        )
-        return response
+        pass
 
 
 class DockerNetwork:
@@ -78,24 +62,6 @@ class DockerNetwork:
         self.docker = docker
         self.id = id_
 
-    async def show(self) -> Dict[str, Any]:
-        data = await self.docker._query_json(f"networks/{self.id}")
-        return data
 
-    async def delete(self) -> bool:
-        async with self.docker._query(f"networks/{self.id}", method="DELETE") as resp:
-            return resp.status == 204
 
-    async def connect(self, config: Dict[str, Any]) -> None:
-        bconfig = json.dumps(config, sort_keys=True).encode("utf-8")
-        await self.docker._query_json(
-            f"networks/{self.id}/connect", method="POST", data=bconfig
-        )
 
-    async def disconnect(self, config: Dict[str, Any]) -> None:
-        bconfig = json.dumps(config, sort_keys=True).encode("utf-8")
-        await self.docker._query_json(
-            f"networks/{self.id}/disconnect",
-            method="POST",
-            data=bconfig,
-        )

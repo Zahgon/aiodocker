@@ -37,9 +37,6 @@ class Exec:
         self._id = id
         self._tty = tty
 
-    @property
-    def id(self) -> str:
-        return self._id
 
     async def inspect(self) -> Dict[str, Any]:
         ret = await self.docker._query_json(f"exec/{self._id}/json")
@@ -47,17 +44,6 @@ class Exec:
         self._tty = bool(ret["ProcessConfig"]["tty"])
         return ret
 
-    async def resize(self, *, h: Optional[int] = None, w: Optional[int] = None) -> None:
-        dct: Dict[str, int] = {}
-        if h is not None:
-            dct["h"] = h
-        if w is not None:
-            dct["w"] = w
-        if not dct:
-            return
-        url = URL(f"exec/{self._id}/resize").with_query(dct)
-        async with self.docker._query(url, method="POST"):
-            pass
 
     @overload
     def start(
@@ -101,43 +87,5 @@ class Exec:
             from `receive*` will have their `extra` attribute set to 1 if the data was
             from stdout or 2 if from stderr.
         """
-        # Default to infinite timeout for exec operations
-        timeout_config = self.docker._resolve_long_running_timeout(timeout)
+        pass
 
-        if detach:
-            return self._start_detached(
-                timeout_config,
-                self._tty if self._tty is not None else False,
-            )
-        else:
-
-            async def setup() -> Tuple[URL, bytes, bool]:
-                if self._tty is None:
-                    await self.inspect()  # should restore tty
-                assert self._tty is not None
-                return (
-                    URL(f"exec/{self._id}/start"),
-                    json.dumps({"Detach": False, "Tty": self._tty}).encode("utf8"),
-                    self._tty,
-                )
-
-            return Stream(self.docker, setup, timeout_config)
-
-    async def _start_detached(
-        self,
-        timeout: aiohttp.ClientTimeout,
-        tty: bool = False,
-    ) -> bytes:
-        if self._tty is None:
-            await self.inspect()  # should restore tty
-        assert self._tty is not None
-        async with self.docker._query(
-            f"exec/{self._id}/start",
-            method="POST",
-            headers={"Content-Type": "application/json"},
-            data=json.dumps({"Detach": True, "Tty": tty}),
-            timeout=timeout,
-        ) as response:
-            result = await response.read()
-            await response.release()
-            return result

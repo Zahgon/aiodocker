@@ -21,9 +21,4 @@ class Channel:
     def __init__(self):
         self.queues = []
 
-    async def publish(self, obj) -> None:
-        for el in self.queues:
-            await el.put(obj)
 
-    def subscribe(self) -> ChannelSubscriber:
-        return ChannelSubscriber(self)

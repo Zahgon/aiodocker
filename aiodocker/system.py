@@ -14,7 +14,4 @@ class DockerSystem:
         Returns:
             A dict with docker engine info.
         """
-
-        response = await self.docker._query_json("info", method="GET")
-
-        return response
+        pass

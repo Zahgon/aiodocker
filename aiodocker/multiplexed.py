@@ -31,36 +31,7 @@ class MultiplexedResult:
 
         return response
 
-    @types.coroutine
-    def fetch(self):
-        while True:
-            try:
-                hdrlen = constants.STREAM_HEADER_SIZE_BYTES
-                header = yield from self._response.content.readexactly(hdrlen)
 
-                _, length = struct.unpack(">BxxxL", header)
-                if not length:
-                    continue
-
-                data = yield from self._response.content.readexactly(length)
-
-            except (
-                aiohttp.ClientConnectionError,
-                aiohttp.ServerDisconnectedError,
-                asyncio.IncompleteReadError,
-            ):
-                break
-            return data
-
-    @types.coroutine
-    def fetch_raw(self):
-        chunk = self._response.content.iter_chunked(1024).__aiter__()
-        while True:
-            try:
-                data = yield from chunk.__anext__()
-            except StopAsyncIteration:
-                break
-            return data
 
     async def _close(self):
         await self._response.release()

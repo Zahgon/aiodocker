@@ -123,15 +123,6 @@ _true_strs = frozenset(["true", "yes", "y", "1"])
 _false_strs = frozenset(["false", "no", "n", "0"])
 
 
-def human_bool(s) -> bool:
-    if isinstance(s, str):
-        if s.lower() in _true_strs:
-            return True
-        if s.lower() in _false_strs:
-            return False
-        raise ValueError(f"Cannot interpret {s!r} as boolean.")
-    else:
-        return bool(s)
 
 
 @overload
@@ -262,21 +253,7 @@ def mktar_from_dockerfile(fileobj: Union[BytesIO, IO[bytes]]) -> IO[bytes]:
     Returns:
         a NamedTemporaryFile() object
     """
-
-    f = tempfile.NamedTemporaryFile()
-    t = tarfile.open(mode="w:gz", fileobj=f)
-
-    if isinstance(fileobj, BytesIO):
-        dfinfo = tarfile.TarInfo("Dockerfile")
-        dfinfo.size = len(fileobj.getvalue())
-        fileobj.seek(0)
-    else:
-        dfinfo = t.gettarinfo(fileobj=fileobj, arcname="Dockerfile")
-
-    t.addfile(dfinfo, fileobj)
-    t.close()
-    f.seek(0)
-    return f
+    pass
 
 
 def compose_auth_header(

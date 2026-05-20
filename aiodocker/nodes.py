@@ -27,12 +27,7 @@ class DockerSwarmNodes:
             name=<node name>
             role=(manager|worker)`
         """
-
-        params = {"filters": clean_filters(filters)}
-
-        response = await self.docker._query_json("nodes", method="GET", params=params)
-
-        return response
+        pass
 
     async def inspect(self, *, node_id: str) -> Mapping[str, Any]:
         """
@@ -80,10 +75,4 @@ class DockerSwarmNodes:
         Args:
             node_id: The ID or name of the node
         """
-
-        params = {"force": force}
-
-        response = await self.docker._query_json(
-            f"nodes/{node_id}", method="DELETE", params=params
-        )
-        return response
+        pass
